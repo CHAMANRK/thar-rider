@@ -1,0 +1,12 @@
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{overflow:hidden;height:100%;background:#f2c58a;font-family:system-ui,sans-serif;touch-action:none}
+canvas{display:block}
+button{border:1px solid #ffffff99;background:#3a220f88;color:#fff;font-weight:700;font-size:18px;touch-action:none}
+button.on{background:#3a220fdd}
+#hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:16px;color:#3a220f;font-size:18px}
+#speed{font-size:34px;font-weight:800}
+#reset{position:fixed;top:max(12px,env(safe-area-inset-top));right:16px;padding:8px 14px;border-radius:20px;font-size:14px}
+.pad{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:14px}
+.pad.left{left:18px}.pad.right{right:18px}
+.pad button{width:72px;height:72px;border-radius:50%}
+.pad.right button{font-size:14px}

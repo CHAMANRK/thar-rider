@@ -1,0 +1,26 @@
+# Thar Rider - HANDOFF
+
+**Project:** Browser game, Rajasthan ke registan me SUV off-roading. Pehle free roam.
+**Stack:** HTML/CSS/JS + Three.js (lib/ me rakha hai, CDN nahi). Koi build step nahi.
+**Hosting:** GitHub Pages (main branch, root). Vercel nahi. Repo public.
+**Live:** https://chamanrk.github.io/thar-rider/
+
+## Layout
+- index.html, style.css
+- js/main.js (scene, SUV, camera, loop)
+- js/car.js (physics), js/terrain.js (dunes), js/input.js (touch + keyboard)
+- tests/sim-car.js (chalane ke liye: node tests/sim-car.js)
+
+## Rules
+- Hinglish; build se pehle concept confirm
+- Agla step tabhi jab pichla device test me pass ho
+- Saare paths relative (GitHub Pages sub-folder ke liye)
+- Har update pe ye file update karo
+
+## Status
+- [ ] Step 1: dunes + SUV + camera + touch controls (ban gaya, device test PENDING)
+
+## Baaki
+2. Suspension, phisalna, ret me phasna, 4x4 low gear, dhool
+3. Rajasthan scenery (khejri, jhaadi, oont, qila), din/sunset
+4. Challenge mode (checkpoints, timer, score), engine sound
