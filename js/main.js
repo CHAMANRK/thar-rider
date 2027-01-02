@@ -1,5 +1,8 @@
 import * as THREE from '../lib/three.module.js';
-import { heightAt, noise } from './terrain.js';
+import { heightAt, softAt } from './terrain.js';
+import { createGround } from './ground.js';
+import { createDust } from './dust.js';
+import { createFollow, stepFollow } from './camera.js';
 import { createCar, stepCar, HALF_W, HALF_L, RIDE } from './car.js';
 import { createInput } from './input.js';
 
@@ -25,35 +28,6 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
-
-// Zameen: ek tukda jo gaadi ke saath khisakta hai
-const SIZE = 360, SEG = 180, CELL = SIZE / SEG;
-const geo = new THREE.PlaneGeometry(SIZE, SIZE, SEG, SEG).rotateX(-Math.PI / 2);
-const pos = geo.attributes.position;
-const base = pos.array.slice();
-const colors = new Float32Array(pos.count * 3);
-geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-const ground = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
-ground.frustumCulled = false;
-scene.add(ground);
-
-const sandLow = new THREE.Color(0xb9793f), sandHigh = new THREE.Color(0xeabb74), tmp = new THREE.Color();
-let gx = null, gz = null;
-function updateGround(x, z) {
-  const nx = Math.round(x / (CELL * 8)) * CELL * 8, nz = Math.round(z / (CELL * 8)) * CELL * 8;
-  if (nx === gx && nz === gz) return;
-  gx = nx; gz = nz;
-  for (let i = 0; i < pos.count; i++) {
-    const wx = base[i * 3] + gx, wz = base[i * 3 + 2] + gz, h = heightAt(wx, wz);
-    pos.setXYZ(i, wx, h, wz);
-    tmp.lerpColors(sandLow, sandHigh, Math.min(1, h / 14))
-       .multiplyScalar(0.93 + noise(wx / 2.5, wz / 2.5) * 0.14);
-    tmp.toArray(colors, i * 3);
-  }
-  pos.needsUpdate = true;
-  geo.attributes.color.needsUpdate = true;
-  geo.computeVertexNormals();
-}
 
 // SUV (apna design)
 const mat = c => new THREE.MeshLambertMaterial({ color: c });
@@ -94,39 +68,67 @@ suv.rotation.order = 'YXZ';
 scene.add(suv);
 
 const input = createInput();
-let car = createCar(heightAt);
-const speedEl = document.getElementById('speed');
-const camPos = new THREE.Vector3(), want = new THREE.Vector3();
-let first = true, acc = 0, last = performance.now();
+const updateGround = createGround(scene);
+const dust = createDust(scene);
+let car = createCar(heightAt), prev = { ...car };
+let follow = createFollow(car);
+const speedEl = document.getElementById('speed'), hintEl = document.getElementById('hint');
+const view = {}, point = new THREE.Vector3();
+let acc = 0, last = performance.now(), side = 1;
 const STEP = 1 / 60;
+updateGround(car.x, car.z, 81);
 
 function frame(now) {
-  acc += Math.min(0.1, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
+  acc += dt;
   last = now;
   input.update();
   if (input.reset) {
-    const { x, z, yaw } = car;
-    car = { ...createCar(heightAt), x, z, yaw, y: heightAt(x, z) + RIDE };
+    car = createCar(heightAt, car.x, car.z, car.yaw);
+    prev = { ...car };
     input.reset = false;
   }
   while (acc >= STEP) {
-    stepCar(car, input, STEP, heightAt);
-    wheels.forEach(w => { w.spin.rotation.x += car.speed * STEP / 0.52; });
+    prev = { ...car };
+    stepCar(car, input, STEP, heightAt, softAt);
     acc -= STEP;
   }
-  suv.position.set(car.x, car.y, car.z);
-  suv.rotation.set(-car.pitch, car.yaw, car.roll);
-  wheels.forEach(w => { if (w.front) w.pivot.rotation.y = -car.steer * 0.5; });
+  // do physics steps ke beech ki jagah dikhao (120Hz screen par bhi smooth)
+  const a = acc / STEP;
+  for (const k of ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'sink']) view[k] = prev[k] + (car[k] - prev[k]) * a;
 
-  want.set(car.x - Math.sin(car.yaw) * 10, car.y + 4.5, car.z - Math.cos(car.yaw) * 10);
-  want.y = Math.max(want.y, heightAt(want.x, want.z) + 2);
-  if (first) { camPos.copy(want); first = false; } else camPos.lerp(want, 0.2);
-  camPos.y = Math.max(camPos.y, heightAt(camPos.x, camPos.z) + 1.5);
-  camera.position.copy(camPos);
-  camera.lookAt(car.x, car.y + 1, car.z);
+  suv.position.set(view.x, view.y - view.sink * 0.35, view.z);
+  suv.rotation.set(-view.pitch, view.yaw, view.roll);
+  suv.updateMatrixWorld();
 
-  updateGround(car.x, car.z);
+  // pedal dabane par phasi gaadi ke pahiye ghoomte rehte hain
+  const slipping = car.sink > 0.2 && (input.gas || input.brake);
+  const roll = slipping ? (input.gas ? 14 : -10) : car.speed;
+  for (const w of wheels) {
+    w.spin.rotation.x += roll * dt / 0.52;
+    if (w.front) w.pivot.rotation.y = -car.steer * 0.5;
+    const baseY = 0.52 - RIDE;
+    point.set(w.pivot.position.x, baseY, w.pivot.position.z).applyMatrix4(suv.matrixWorld);
+    w.pivot.position.y = baseY + Math.max(-0.3, Math.min(0.3, heightAt(point.x, point.z) + 0.52 - point.y));
+  }
+
+  const pace = Math.hypot(car.vx, car.vz);
+  if (car.grounded && (pace > 4 || slipping)) {
+    dust.emit(() => {
+      side = -side;
+      return point.set(side * HALF_W, -RIDE + 0.3, -HALF_L - 0.4).applyMatrix4(suv.matrixWorld);
+    }, slipping ? 40 : Math.min(30, pace * (1 + softAt(car.x, car.z))), dt);
+  }
+  dust.update(dt);
+
+  const c = stepFollow(follow, view, dt, heightAt);
+  camera.position.set(c.x, c.y, c.z);
+  camera.lookAt(view.x, c.lookY, view.z);
+
+  updateGround(view.x, view.z);
   speedEl.textContent = Math.round(Math.abs(car.speed) * 3.6);
+  const hint = car.sink > 0.4 && !input.low ? 'Ret me phas gaye! 4x4 LOW lagao' : '';
+  if (hintEl.textContent !== hint) hintEl.textContent = hint;
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

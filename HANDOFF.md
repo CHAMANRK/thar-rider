@@ -8,7 +8,7 @@
 ## Layout
 - index.html, style.css
 - js/main.js (scene, SUV, camera, loop)
-- js/car.js (physics), js/terrain.js (dunes), js/input.js (touch + keyboard)
+- js/car.js (physics), js/camera.js, js/ground.js (tukdon wali zameen), js/dust.js, js/terrain.js (dunes), js/input.js (touch + keyboard)
 - tests/sim-car.js (chalane ke liye: node tests/sim-car.js)
 
 ## Rules
@@ -18,9 +18,9 @@
 - Har update pe ye file update karo
 
 ## Status
-- [ ] Step 1: dunes + SUV + camera + touch controls (ban gaya, device test PENDING)
+- [x] Step 1: dunes + SUV + camera + touch controls (device pe pass)
+- [ ] Step 2: shake fix, suspension, phisalna, narm ret me phasna, 4x4 LOW, dhool (ban gaya, device test PENDING)
 
 ## Baaki
-2. Suspension, phisalna, ret me phasna, 4x4 low gear, dhool
 3. Rajasthan scenery (khejri, jhaadi, oont, qila), din/sunset
 4. Challenge mode (checkpoints, timer, score), engine sound

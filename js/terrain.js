@@ -18,3 +18,9 @@ export function heightAt(x, z) {
   const small = noise(x / 14, z / 14) * 0.9;                 // chhote uchhaal
   return big + ridge * ridge * 4 + small;
 }
+
+// narm ret: 0 = pakki, 1 = bahut narm. Start ke paas hamesha pakki
+const step01 = (a, b, v) => fade(Math.max(0, Math.min(1, (v - a) / (b - a))));
+export function softAt(x, z) {
+  return step01(0.6, 0.72, noise(x / 38 + 31, z / 38 + 17)) * step01(20, 40, Math.hypot(x, z));
+}
