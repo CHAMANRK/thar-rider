@@ -8,7 +8,7 @@ export function createCar(heightAt, x = 0, z = 0, yaw = 0) {
            steer: 0, pitch: 0, roll: 0, ground: heightAt(x, z) + RIDE, grounded: true };
 }
 
-export function stepCar(car, input, dt, heightAt, softAt = () => 0) {
+export function stepCar(car, input, dt, heightAt, softAt = () => 0, solids = () => []) {
   car.steer += (input.steer - car.steer) * Math.min(1, dt * 8);
   const low = !!input.low;
   let fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
@@ -61,6 +61,19 @@ export function stepCar(car, input, dt, heightAt, softAt = () => 0) {
   car.x += car.vx * dt;
   car.z += car.vz * dt;
   fx = Math.sin(car.yaw); fz = Math.cos(car.yaw);
+  // takkar: gaadi = aage aur peeche do gole
+  const list = solids(car.x, car.z);
+  for (const end of [1.1, -1.1]) {
+    for (const [ox, oz, r] of list) {
+      const dx = car.x + fx * end - ox, dz = car.z + fz * end - oz;
+      const d = Math.hypot(dx, dz), gap = r + HALF_W - d;
+      if (gap <= 0 || d === 0) continue;
+      const nx = dx / d, nz = dz / d, into = car.vx * nx + car.vz * nz;
+      car.x += nx * gap;
+      car.z += nz * gap;
+      if (into < 0) { car.vx -= nx * into * 1.2; car.vz -= nz * into * 1.2; }
+    }
+  }
   car.speed = car.vx * fx + car.vz * fz;
 
   // chaaron pahiyon ke neeche ki zameen

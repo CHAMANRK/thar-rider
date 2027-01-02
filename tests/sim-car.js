@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { heightAt, softAt } from '../js/terrain.js';
 import { createCar, stepCar } from '../js/car.js';
+import { solidsNear, markIn, FORT } from '../js/places.js';
 import { createFollow, stepFollow } from '../js/camera.js';
 const flat = () => 0, soft = () => 1;
 const run = (car, input, s, h = flat, sf) => { for (let i = 0; i < s * 60; i++) stepCar(car, input, 1 / 60, h, sf); return car; };
@@ -31,4 +32,16 @@ for (let i = 0; i < 600; i++) {
   const c = stepFollow(f, car, 1 / 120, flat);
   assert(Math.abs(car.z - c.z - 10) < 1e-9);
 }
+// takkar: ped se aar-paar na jaye
+const tree = () => [[0, 20, 0.5]];
+const hit = createCar(flat);
+for (let i = 0; i < 300; i++) stepCar(hit, gas, 1 / 60, flat, undefined, tree);
+assert(hit.z < 20 - 1.5, 'ped par ruke');
+
+// qila: sapaat zameen, darwaze se andar ja sakein
+assert(markIn(0, 1).type === 'fort');
+assert(Math.abs(heightAt(FORT.x - 20, FORT.z) - heightAt(FORT.x + 20, FORT.z)) < 0.01);
+const visitor = createCar(heightAt, FORT.x, FORT.z - 30, 0);
+for (let i = 0; i < 180; i++) stepCar(visitor, gas, 1 / 60, heightAt, softAt, (x, z) => solidsNear(x, z, 0));
+assert(visitor.z > FORT.z - 15, 'darwaze se andar');
 console.log('sab test pass');

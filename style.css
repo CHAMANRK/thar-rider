@@ -3,6 +3,7 @@ html,body{overflow:hidden;height:100%;background:#f2c58a;font-family:system-ui,s
 canvas{display:block}
 button{border:1px solid #ffffff99;background:#3a220f88;color:#fff;font-weight:700;font-size:18px;touch-action:none}
 button.on{background:#3a220fdd}
+#hud,#compass{text-shadow:0 0 4px #ffe9c4}
 #hud{position:fixed;top:max(12px,env(safe-area-inset-top));left:16px;color:#3a220f;font-size:18px}
 #speed{font-size:34px;font-weight:800}
 #reset{position:fixed;top:max(12px,env(safe-area-inset-top));right:16px;padding:8px 14px;border-radius:20px;font-size:14px}
@@ -12,4 +13,8 @@ button.on{background:#3a220fdd}
 .pad.right button{font-size:14px}
 #low{position:fixed;right:18px;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 86px);width:72px;height:46px;border-radius:24px;font-size:13px}
 #low.on{background:#6b2d12;border-color:#ffd9a0}
-#hint{position:fixed;top:72px;left:0;right:0;text-align:center;font-weight:700;color:#3a220f;pointer-events:none}
+#hint{position:fixed;top:84px;left:0;right:0;text-align:center;font-weight:700;color:#3a220f;pointer-events:none}
+#sky{position:fixed;top:max(12px,env(safe-area-inset-top));right:96px;padding:8px 14px;border-radius:20px;font-size:14px;min-width:76px}
+#compass{position:fixed;top:max(10px,env(safe-area-inset-top));left:0;right:0;margin:auto;width:110px;display:flex;flex-direction:column;align-items:center;color:#3a220f;font-size:13px;font-weight:700;pointer-events:none}
+#arrow{width:28px;height:28px;fill:#8e2430;stroke:#ffe9c4;stroke-width:1.5}
+body.night #hud,body.night #compass,body.night #hint{color:#ffe9c4;text-shadow:0 0 4px #000}
